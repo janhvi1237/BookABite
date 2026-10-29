@@ -1,5 +1,8 @@
 """Booking flow tests: create, validate, capacity, cancel, status, permissions."""
-from datetime import date, timedelta
+from datetime import date, time, timedelta
+
+from extensions import db
+from models.booking import Booking
 
 FUTURE = (date.today() + timedelta(days=3)).isoformat()
 
@@ -34,6 +37,32 @@ def test_booking_always_belongs_to_logged_in_user(client, customer, other_custom
 def test_availability_endpoint_responds(client, restaurant):
     res = client.get(f"/api/bookings/availability?restaurant_id={restaurant}&booking_date={FUTURE}")
     assert res.status_code == 200
+
+
+def test_owner_can_list_bookings_with_guest_and_party_details(
+    app, client, owner, customer, restaurant
+):
+    with app.app_context():
+        db.session.add(Booking(
+            user_id=customer[0],
+            restaurant_id=restaurant,
+            booking_date=date.today(),
+            booking_time=time(19, 0),
+            party_size=3,
+            status="Pending",
+        ))
+        db.session.commit()
+
+    response = client.get(
+        f"/api/bookings/owner?owner_id={owner[0]}",
+        headers=owner[1],
+    )
+    assert response.status_code == 200
+    booking = response.get_json()[0]
+    assert booking["customer_name"] == "Alice"
+    assert booking["customer_email"] == "alice@example.com"
+    assert booking["party_size"] == 3
+    assert booking["restaurant_name"] == "Test Bistro"
 
 
 # ---------- login ----------

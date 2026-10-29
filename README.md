@@ -12,7 +12,7 @@ Restaurant table-booking platform for Pune. Customers discover restaurants and b
 | Owner | Manage own restaurants, menu, bookings. New owners wait for admin approval |
 | Admin | Approve / reject owners, manage anything |
 
-Customers can view available table types, labels and seat counts while choosing a restaurant date, time and party size. Owners can review per-table availability for a selected restaurant date and time and generate date-range statistics reports. Admins can view table status for any restaurant and generate reports across all restaurants or filter to one venue. Reports include booking and guest counts by status, paid booking fees, reviews, ratings and daily activity, with CSV export.
+Customers can view available table types, labels and seat counts while choosing a restaurant date, time and party size. Owners can review per-table availability for a selected restaurant date and time and generate date-range statistics reports. Admins can view table status for any restaurant and generate reports across all restaurants or filter to one venue. Reports group booking and guest counts, guest booking fees, period platform-fee accruals, lifetime payments and outstanding platform balances, reviews, ratings and daily activity, with CSV export. An owner's report balance uses the same calculation as the dashboard and billing page.
 
 ## Prerequisites
 

@@ -5,11 +5,39 @@
   min-height: 40px; padding: 7px 10px; border: 1px solid var(--bab-border);
   border-radius: var(--bab-radius-sm); background: var(--bab-bg-card); color: var(--bab-text); font: inherit;
 }
+.bab-report__metric-groups { display: grid; gap: 18px; }
+.bab-report__metric-group { display: grid; gap: 10px; }
+.bab-report__metric-group > header h3 { margin: 0; color: var(--bab-text); font-size: 1.05rem; }
+.bab-report__metric-group > header p { margin: 4px 0 0; color: var(--bab-text-muted); font-size: .85rem; }
 .bab-report__metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 12px; }
 .bab-report__metric { display: grid; gap: 6px; padding: 16px; border: 1px solid var(--bab-border);
   border-radius: var(--bab-radius-lg); background: var(--bab-bg-card); }
 .bab-report__metric span { color: var(--bab-text-muted); font-size: .82rem; }
-.bab-report__metric strong { color: var(--bab-text); font-size: 1.35rem; }
-.bab-report__tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
-.bab-report__tables h3 { padding: 14px 14px 0; margin: 0; color: var(--bab-text); font-size: 1rem; }
-.bab-report__tables .bab-admin__table-wrap { overflow-x: auto; }
+.bab-report__metric strong { color: var(--bab-text); font-size: clamp(1.05rem, 2vw, 1.35rem); overflow-wrap: anywhere; }
+.bab-report__error { margin: 0; padding: 12px 14px; border: 1px solid var(--bab-danger, #c2413b);
+  border-radius: var(--bab-radius-md); color: var(--bab-danger, #9b2c2c); background: var(--bab-bg-card); }
+.bab-report__loading { margin: 0; color: var(--bab-text-muted); }
+.bab-report__tables { display: grid; gap: 16px; min-width: 0; }
+.bab-report__table-section { min-width: 0; overflow: hidden; border: 1px solid var(--bab-border);
+  border-radius: var(--bab-radius-lg); background: var(--bab-bg-card); }
+.bab-report__table-section > header { padding: 16px 18px 12px; }
+.bab-report__table-section h3 { margin: 0; color: var(--bab-text); font-size: 1rem; }
+.bab-report__table-section header p { margin: 4px 0 0; color: var(--bab-text-muted); font-size: .84rem; }
+.bab-report__table-scroll { width: 100%; overflow-x: auto; }
+.bab-report__table { width: 100%; border-collapse: collapse; text-align: left; }
+.bab-report__table th, .bab-report__table td { padding: 11px 16px; border-top: 1px solid var(--bab-border);
+  vertical-align: middle; font-size: .9rem; }
+.bab-report__table th { background: var(--bab-bg-soft); color: var(--bab-text-muted); font-weight: 600; white-space: nowrap; }
+.bab-report__table tbody tr:nth-child(even) { background: color-mix(in srgb, var(--bab-bg-soft) 42%, transparent); }
+.bab-report__table tbody tr:hover { background: var(--bab-bg-soft); }
+.bab-report__table--restaurants { min-width: 760px; }
+.bab-report__number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bab-report__empty { padding: 24px !important; color: var(--bab-text-muted); text-align: center; }
+@media (max-width: 640px) {
+  .bab-report__filters { align-items: stretch; }
+  .bab-report__filters label { flex: 1 1 140px; }
+  .bab-report__filters button { flex: 1 1 100%; }
+  .bab-report__metrics { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+  .bab-report__metric { padding: 13px; }
+  .bab-report__table-section > header { padding: 14px; }
+}

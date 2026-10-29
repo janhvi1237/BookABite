@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { fetchStatisticsReport } from '../../api/reports';
-import { useToast } from '../common/Toast';
 import './StatisticsReport.css';
 
 function localDate(date) {
@@ -15,21 +14,102 @@ function csvCell(value) {
   return `"${text.replaceAll('"', '""')}"`;
 }
 
+function formatCurrency(value) {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 2,
+  }).format(Number(value || 0));
+}
+
+function formatReportDate(value) {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  }).format(new Date(year, month - 1, day));
+}
+
+function validateReport(report) {
+  const requiredSummaryFields = [
+    'bookings',
+    'guests',
+    'average_party_size',
+    'pending',
+    'confirmed',
+    'completed',
+    'cancelled',
+    'paid_booking_fees',
+    'platform_fees_accrued',
+    'platform_fees_total',
+    'platform_fee_paid',
+    'platform_fee_due',
+    'reviews',
+    'average_rating',
+  ];
+  const hasAllSummaryFields = requiredSummaryFields.every(
+    (field) => Number.isFinite(report?.summary?.[field]),
+  );
+  if (!hasAllSummaryFields || !Array.isArray(report?.daily) || !Array.isArray(report?.by_restaurant)) {
+    throw new Error('Report data is incomplete. Restart the backend API, then generate the report again.');
+  }
+  const { summary } = report;
+  const dailyBookings = report.daily.reduce((total, row) => total + row.bookings, 0);
+  const dailyGuests = report.daily.reduce((total, row) => total + row.guests, 0);
+  const restaurantBookings = report.by_restaurant.reduce((total, row) => total + row.bookings, 0);
+  const restaurantGuests = report.by_restaurant.reduce((total, row) => total + row.guests, 0);
+  if (
+    dailyBookings !== summary.bookings
+    || dailyGuests !== summary.guests
+    || restaurantBookings !== summary.bookings
+    || restaurantGuests !== summary.guests
+    || summary.platform_fees_accrued > summary.platform_fees_total + 0.01
+    || summary.platform_fee_due > summary.platform_fees_total + 0.01
+  ) {
+    throw new Error('Report totals do not reconcile. Restart the backend API, then generate the report again.');
+  }
+  return report;
+}
+
 function downloadCsv(report) {
+  const { summary } = report;
   const rows = [
-    ['Statistics report', report.period.start_date, report.period.end_date],
+    ['Statistics report'],
+    ['Period', report.period.start_date, report.period.end_date],
     [],
-    ['Summary metric', 'Value'],
-    ...Object.entries(report.summary),
+    ['Bookings and guests'],
+    ['Metric', 'Value'],
+    ['Bookings', summary.bookings],
+    ['Guests', summary.guests],
+    ['Average party size', summary.bookings > 0 ? summary.average_party_size : 'No bookings'],
+    ['Pending bookings', summary.pending],
+    ['Confirmed bookings', summary.confirmed],
+    ['Completed bookings', summary.completed],
+    ['Cancelled bookings', summary.cancelled],
+    [],
+    ['Platform billing'],
+    ['Metric', 'Value'],
+    ['Guest booking fees collected in period', summary.paid_booking_fees],
+    ['Platform fees accrued in selected period', summary.platform_fees_accrued],
+    ['Platform fees accrued, lifetime', summary.platform_fees_total],
+    ['Successful platform payments, lifetime', summary.platform_fee_paid],
+    ['Outstanding platform balance, lifetime', summary.platform_fee_due],
+    [],
+    ['Guest feedback'],
+    ['Metric', 'Value'],
+    ['Reviews', summary.reviews],
+    ['Average rating', summary.reviews > 0 ? summary.average_rating : 'No reviews'],
     [],
     ['Daily statistics'],
     ['Date', 'Bookings', 'Guests'],
     ...report.daily.map((row) => [row.date, row.bookings, row.guests]),
     [],
     ['Restaurant statistics'],
-    ['Restaurant', 'Bookings', 'Guests', 'Reviews', 'Average rating'],
+    ['Restaurant', 'Bookings', 'Guests', 'Platform fees in period', 'Reviews', 'Average rating'],
     ...report.by_restaurant.map((row) => [
-      row.restaurant_name, row.bookings, row.guests, row.reviews, row.average_rating,
+      row.restaurant_name, row.bookings, row.guests, row.platform_fees_accrued,
+      row.reviews, row.average_rating,
     ]),
   ];
   const content = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
@@ -42,24 +122,29 @@ function downloadCsv(report) {
 }
 
 export default function StatisticsReport({ restaurants = [], showRestaurantFilter = false }) {
-  const { showToast } = useToast();
   const today = localDate(new Date());
   const [startDate, setStartDate] = useState(localDate(new Date(Date.now() - 29 * 86400000)));
   const [endDate, setEndDate] = useState(today);
   const [restaurantId, setRestaurantId] = useState('');
   const [report, setReport] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [reportError, setReportError] = useState('');
 
   const loadReport = async () => {
     if (!startDate || !endDate || startDate > endDate) {
-      showToast('Choose a valid date range.', 'error');
+      setReport(null);
+      setReportError('Choose a valid date range.');
       return;
     }
     setLoading(true);
+    setReport(null);
+    setReportError('');
     try {
-      setReport(await fetchStatisticsReport({ startDate, endDate, restaurantId }));
+      const result = await fetchStatisticsReport({ startDate, endDate, restaurantId });
+      setReport(validateReport(result));
     } catch (error) {
-      showToast(error.message || 'Could not generate the statistics report.', 'error');
+      setReport(null);
+      setReportError(error.message || 'Could not generate the statistics report.');
     } finally {
       setLoading(false);
     }
@@ -71,18 +156,43 @@ export default function StatisticsReport({ restaurants = [], showRestaurantFilte
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const metrics = report ? [
-    ['Bookings', report.summary.bookings],
-    ['Guests', report.summary.guests],
-    ['Completed', report.summary.completed],
-    ['Cancelled', report.summary.cancelled],
-    ['Pending', report.summary.pending],
-    ['Confirmed', report.summary.confirmed],
-    ['Avg. party size', report.summary.average_party_size],
-    ['Paid booking fees', `₹${report.summary.paid_booking_fees.toFixed(2)}`],
-    ['Platform fee due (completed bookings)', `₹${(report.summary.platform_fee_due || 0).toFixed(2)}`],
-    ['Reviews', report.summary.reviews],
-    ['Average rating', report.summary.average_rating],
+  const metricGroups = report ? [
+    {
+      title: 'Bookings and guests',
+      description: 'Counts include all booking statuses, including cancellations. Guest totals and average party size use those same bookings.',
+      metrics: [
+        ['Bookings', report.summary.bookings],
+        ['Guests', report.summary.guests],
+        ['Average party size', report.summary.bookings > 0
+          ? Number(report.summary.average_party_size).toFixed(2)
+          : 'No bookings'],
+        ['Pending', report.summary.pending],
+        ['Confirmed', report.summary.confirmed],
+        ['Completed', report.summary.completed],
+        ['Cancelled', report.summary.cancelled],
+      ],
+    },
+    {
+      title: 'Platform billing',
+      description: 'Period fees follow booking dates. Lifetime balances sum each owner separately, so one owner’s credit never offsets another’s dues.',
+      metrics: [
+        ['Guest booking fees collected in period', formatCurrency(report.summary.paid_booking_fees)],
+        ['Owner platform fees accrued in period', formatCurrency(report.summary.platform_fees_accrued)],
+        ['Platform fees accrued, lifetime', formatCurrency(report.summary.platform_fees_total)],
+        ['Successful platform payments, lifetime', formatCurrency(report.summary.platform_fee_paid)],
+        ['Outstanding platform balance, lifetime', formatCurrency(report.summary.platform_fee_due)],
+      ],
+    },
+    {
+      title: 'Guest feedback',
+      description: 'Reviews are counted by submission date within the selected period.',
+      metrics: [
+        ['Reviews', report.summary.reviews],
+        ['Average rating', report.summary.reviews > 0
+          ? `${Number(report.summary.average_rating).toFixed(2)} / 5`
+          : 'No reviews'],
+      ],
+    },
   ] : [];
 
   return (
@@ -128,50 +238,99 @@ export default function StatisticsReport({ restaurants = [], showRestaurantFilte
         </button>
       </form>
 
+      {reportError && (
+        <p className="bab-report__error" role="alert">{reportError}</p>
+      )}
+      {loading && <p className="bab-report__loading" role="status">Generating report…</p>}
+
       {report && (
         <>
-          <div className="bab-report__metrics">
-            {metrics.map(([label, value]) => (
-              <article className="bab-report__metric" key={label}>
-                <span>{label}</span>
-                <strong>{value}</strong>
-              </article>
+          <div className="bab-report__metric-groups">
+            {metricGroups.map((group) => (
+              <section className="bab-report__metric-group" key={group.title}>
+                <header>
+                  <h3>{group.title}</h3>
+                  <p>{group.description}</p>
+                </header>
+                <div className="bab-report__metrics">
+                  {group.metrics.map(([label, value]) => (
+                    <article className="bab-report__metric" key={label}>
+                      <span>{label}</span>
+                      <strong>{value}</strong>
+                    </article>
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
 
           <div className="bab-report__tables">
-            <section className="bab-admin__table-wrap">
-              <h3>Daily activity</h3>
-              <table className="bab-admin__table">
-                <thead><tr><th>Date</th><th>Bookings</th><th>Guests</th></tr></thead>
+            <section className="bab-report__table-section">
+              <header>
+                <h3>Daily activity</h3>
+                <p>Dates without bookings are omitted here; the CSV includes every date in the selected period.</p>
+              </header>
+              <div className="bab-report__table-scroll">
+                <table className="bab-report__table">
+                  <thead><tr><th scope="col">Date</th><th scope="col">Bookings</th><th scope="col">Guests</th></tr></thead>
                 <tbody>
-                  {report.daily.map((row) => (
-                    <tr key={row.date}><td>{row.date}</td><td>{row.bookings}</td><td>{row.guests}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-            <section className="bab-admin__table-wrap">
-              <h3>By restaurant</h3>
-              <table className="bab-admin__table">
-                <thead><tr><th>Restaurant</th><th>Bookings</th><th>Guests</th><th>Reviews</th><th>Rating</th></tr></thead>
-                <tbody>
-                  {report.by_restaurant.map((row) => (
-                    <tr key={row.restaurant_id}>
-                      <td>{row.restaurant_name}</td><td>{row.bookings}</td><td>{row.guests}</td>
-                      <td>{row.reviews}</td><td>{row.average_rating || '—'}</td>
+                  {report.daily.filter((row) => row.bookings > 0).map((row) => (
+                    <tr key={row.date}>
+                      <td>{formatReportDate(row.date)}</td>
+                      <td className="bab-report__number">{row.bookings}</td>
+                      <td className="bab-report__number">{row.guests}</td>
                     </tr>
                   ))}
-                  {report.by_restaurant.length === 0 && (
-                    <tr><td colSpan="5" className="bab-admin__empty">No restaurants in this report.</td></tr>
+                  {report.daily.every((row) => row.bookings === 0) && (
+                    <tr><td colSpan="3" className="bab-report__empty">No bookings in this period.</td></tr>
                   )}
                 </tbody>
-              </table>
+                </table>
+              </div>
+            </section>
+            <section className="bab-report__table-section">
+              <header>
+                <h3>Restaurant breakdown</h3>
+                <p>Platform fees shown here are for the selected booking dates.</p>
+              </header>
+              <div className="bab-report__table-scroll">
+                <table className="bab-report__table bab-report__table--restaurants">
+                  <thead>
+                    <tr>
+                      <th scope="col">Restaurant</th>
+                      <th scope="col">Bookings</th>
+                      <th scope="col">Guests</th>
+                      <th scope="col">Platform fees in period</th>
+                      <th scope="col">Reviews</th>
+                      <th scope="col">Average rating</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.by_restaurant.map((row) => (
+                      <tr key={row.restaurant_id}>
+                        <td>{row.restaurant_name}</td>
+                        <td className="bab-report__number">{row.bookings}</td>
+                        <td className="bab-report__number">{row.guests}</td>
+                        <td className="bab-report__number">{formatCurrency(row.platform_fees_accrued)}</td>
+                        <td className="bab-report__number">{row.reviews}</td>
+                        <td>
+                          {row.reviews > 0
+                            ? `${Number(row.average_rating).toFixed(2)} / 5`
+                            : 'No reviews'}
+                        </td>
+                      </tr>
+                    ))}
+                    {report.by_restaurant.length === 0 && (
+                      <tr><td colSpan="6" className="bab-report__empty">No restaurants found for this report.</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
             </section>
           </div>
         </>
       )}
-      {!report && !loading && <p role="status">No report data is available.</p>}
+      {!report && !reportError && !loading && <p role="status">No report data is available.</p>}
     </section>
   );
 }

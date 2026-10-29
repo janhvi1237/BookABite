@@ -10,7 +10,6 @@ import {
   HiOutlineX,
   HiArrowLeft,
   HiOutlineSearch,
-  HiOutlineFilter,
 } from 'react-icons/hi';
 import PageLoader from '../../components/common/PageLoader';
 import FoodMascot from '../../components/mascot/FoodMascot';
@@ -41,10 +40,10 @@ export default function ManageBookingsPage() {
     async function loadData() {
       try {
         setLoading(true);
-        if (user?.id) {
+        if (user?.user_id) {
           const [bList, rList] = await Promise.all([
-            fetchOwnerBookings(user.id),
-            fetchOwnerRestaurants(user.id),
+            fetchOwnerBookings(user.user_id),
+            fetchOwnerRestaurants(user.user_id),
           ]);
           setBookings(Array.isArray(bList) ? bList : []);
           setRestaurants(Array.isArray(rList) ? rList : []);
@@ -57,7 +56,7 @@ export default function ManageBookingsPage() {
       }
     }
     loadData();
-  }, [user?.id]);
+  }, [user?.user_id, showToast]);
 
   async function handleStatusChange(bookingId, newStatus) {
     try {
@@ -100,9 +99,9 @@ export default function ManageBookingsPage() {
     }
     if (searchQuery) {
       const q = searchQuery.toLowerCase();
-      const guestMatch = (b.guest_name || b.name || '').toLowerCase().includes(q);
-      const emailMatch = (b.guest_email || b.email || '').toLowerCase().includes(q);
-      const phoneMatch = (b.guest_phone || b.phone || '').toLowerCase().includes(q);
+      const guestMatch = (b.customer_name || b.guest_name || b.name || '').toLowerCase().includes(q);
+      const emailMatch = (b.customer_email || b.guest_email || b.email || '').toLowerCase().includes(q);
+      const phoneMatch = (b.customer_phone || b.guest_phone || b.phone || '').toLowerCase().includes(q);
       const restMatch = (b.restaurant_name || '').toLowerCase().includes(q);
       const idMatch = String(b.booking_id || b.id || '').includes(q);
       if (!guestMatch && !emailMatch && !phoneMatch && !restMatch && !idMatch) return false;
@@ -234,14 +233,14 @@ export default function ManageBookingsPage() {
                       </td>
                       <td>
                         <strong style={{ display: 'block', color: 'var(--color-text-dark)' }}>
-                          {b.guest_name || b.name || 'Guest'}
+                          {b.customer_name || b.guest_name || b.name || 'Guest'}
                         </strong>
                         <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                          {(b.guest_phone || b.phone) && (
-                            <span><HiOutlinePhone size={11} /> {b.guest_phone || b.phone}</span>
+                          {(b.customer_phone || b.guest_phone || b.phone) && (
+                            <span><HiOutlinePhone size={11} /> {b.customer_phone || b.guest_phone || b.phone}</span>
                           )}
-                          {(b.guest_email || b.email) && (
-                            <span><HiOutlineMail size={11} /> {b.guest_email || b.email}</span>
+                          {(b.customer_email || b.guest_email || b.email) && (
+                            <span><HiOutlineMail size={11} /> {b.customer_email || b.guest_email || b.email}</span>
                           )}
                         </div>
                       </td>
@@ -261,12 +260,12 @@ export default function ManageBookingsPage() {
                       <td>
                         <span className="bab-badge" style={{ background: 'var(--color-bg-soft)', fontSize: '0.75rem' }}>
                           <HiOutlineUserGroup size={12} style={{ marginRight: 4 }} />
-                          {b.number_of_guests || b.guests || 2} Guests
+                          {b.party_size || b.number_of_guests || b.guests || 2} Guests
                         </span>
                       </td>
                       <td style={{ maxWidth: 160 }}>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontStyle: b.special_requests ? 'normal' : 'italic' }}>
-                          {b.special_requests || b.seating_preference || 'None'}
+                        <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontStyle: (b.special_request || b.special_requests) ? 'normal' : 'italic' }}>
+                          {b.special_request || b.special_requests || b.seating_preference || 'None'}
                         </span>
                       </td>
                       <td>
