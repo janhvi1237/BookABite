@@ -6,6 +6,8 @@ import FoodMascot from '../mascot/FoodMascot';
 import { useAuth } from '../../context/AuthContext';
 import { useMascot } from '../../context/MascotContext';
 import { useToast } from '../common/Toast';
+import { getMenuHighlight, hasSpiceLevel } from '../../utils/menuPresentation';
+import { optimizeImageUrl } from '../../utils/imageUrl';
 
 export default function FoodItemModal({ item, onClose }) {
   const { isAuthenticated } = useAuth();
@@ -13,6 +15,7 @@ export default function FoodItemModal({ item, onClose }) {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [isFav, setIsFav] = useState(false);
+  const highlight = getMenuHighlight(item);
 
   useEffect(() => {
     if (!item) return undefined;
@@ -109,15 +112,17 @@ export default function FoodItemModal({ item, onClose }) {
 
         <div style={{ position: 'relative', width: '100%', height: 260, overflow: 'hidden' }}>
           <img
-            src={item.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80'}
+            src={optimizeImageUrl(item.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c', 1000)}
             alt={item.name}
             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+            decoding="async"
           />
           <div style={{ position: 'absolute', bottom: 14, left: 16, display: 'flex', gap: 8 }}>
             <span className={`bab-food-diet-tag ${item.is_veg ? 'bab-food-diet-tag--veg' : 'bab-food-diet-tag--nonveg'}`}>
               <span className="bab-food-diet-dot" />
             </span>
             <span className="bab-badge bab-badge--gold">{item.category || 'Special'}</span>
+            {highlight && <span className="bab-badge bab-badge--terracotta">{highlight}</span>}
           </div>
         </div>
 
@@ -142,9 +147,11 @@ export default function FoodItemModal({ item, onClose }) {
               <span>{Number(item.rating || 4.8).toFixed(1)}</span>
             </div>
             <span style={{ color: 'var(--bab-border)' }}>•</span>
-            <span style={{ fontSize: '0.85rem', color: 'var(--bab-text-muted)' }}>
-              Spice: <strong>{item.spice_level || 'Medium'}</strong>
-            </span>
+            {hasSpiceLevel(item) && (
+              <span style={{ fontSize: '0.85rem', color: 'var(--bab-text-muted)' }}>
+                Spice: <strong>{item.spice_level}</strong>
+              </span>
+            )}
             {item.dietary_info && (
               <>
                 <span style={{ color: 'var(--bab-border)' }}>•</span>

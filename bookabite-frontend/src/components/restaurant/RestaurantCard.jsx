@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useMascot } from '../../context/MascotContext';
 import { useToast } from '../common/Toast';
 import { toggleFavorite } from '../../api/favorites';
+import RestaurantImage from './RestaurantImage';
 import './RestaurantCard.css';
 
 export default function RestaurantCard({ restaurant, isFavoritedInitially = false, onFavoriteChange }) {
@@ -47,11 +48,13 @@ export default function RestaurantCard({ restaurant, isFavoritedInitially = fals
   return (
     <div className="bab-rest-card">
       <Link to={`/restaurants/${restaurant.id}`} className="bab-rest-card__media-wrap">
-        <img
+        <RestaurantImage
           src={restaurant.image}
           alt={restaurant.name}
           className="bab-rest-card__img"
           loading="lazy"
+          width={700}
+          decoding="async"
         />
         <div className="bab-rest-card__badges">
           {restaurant.isInstantBooking && (

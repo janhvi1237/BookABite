@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowRight, Heart, MapPin, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { fetchRestaurants } from '../../api/restaurants';
+import RestaurantImage from '../restaurant/RestaurantImage';
 import './PopularRestaurants.css';
 
 export default function PopularRestaurants() {
@@ -161,11 +162,13 @@ export default function PopularRestaurants() {
                 {/* Image */}
                 <div className="restaurant-card__image-wrap">
                   {image ? (
-                    <img
+                    <RestaurantImage
                       src={image}
                       alt={name}
                       className="restaurant-card__image"
                       loading="lazy"
+                      width={700}
+                      decoding="async"
                     />
                   ) : (
                     <div className="restaurant-card__image restaurant-card__image--placeholder">

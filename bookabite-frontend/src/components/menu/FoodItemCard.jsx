@@ -4,6 +4,8 @@ import { HiStar, HiOutlineHeart, HiHeart } from 'react-icons/hi';
 import { useAuth } from '../../context/AuthContext';
 import { useMascot } from '../../context/MascotContext';
 import { useToast } from '../common/Toast';
+import { getMenuHighlight, hasSpiceLevel } from '../../utils/menuPresentation';
+import { optimizeImageUrl } from '../../utils/imageUrl';
 import './FoodItemCard.css';
 
 export default function FoodItemCard({ item, onSelect, isSelected = false }) {
@@ -12,6 +14,7 @@ export default function FoodItemCard({ item, onSelect, isSelected = false }) {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [isFav, setIsFav] = useState(false);
+  const highlight = getMenuHighlight(item);
 
   const handleCardClick = () => {
     if (onSelect) onSelect(item);
@@ -45,19 +48,23 @@ export default function FoodItemCard({ item, onSelect, isSelected = false }) {
     >
       <div className="bab-food-card__media">
         <img
-          src={item.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80'}
+          src={optimizeImageUrl(item.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c', 700)}
           alt={item.name}
           className="bab-food-card__img"
           loading="lazy"
+          decoding="async"
         />
         <div className="bab-food-card__dietary">
           <span className={`bab-food-diet-tag ${item.is_veg ? 'bab-food-diet-tag--veg' : 'bab-food-diet-tag--nonveg'}`}>
             <span className="bab-food-diet-dot" />
           </span>
-          {item.spice_level && (
+          {hasSpiceLevel(item) && (
             <span className="bab-badge bab-badge--terracotta" style={{ fontSize: '0.7rem' }}>
               🌶️ {item.spice_level}
             </span>
+          )}
+          {highlight && (
+            <span className="bab-food-card__highlight">{highlight}</span>
           )}
         </div>
 
@@ -79,6 +86,13 @@ export default function FoodItemCard({ item, onSelect, isSelected = false }) {
             <span>{Number(item.rating || 4.5).toFixed(1)}</span>
           </div>
         </div>
+
+        {item.restaurant_name && (
+          <p className="bab-food-card__restaurant">
+            {item.restaurant_name}
+            {item.restaurant_area ? ` · ${item.restaurant_area}` : ''}
+          </p>
+        )}
 
         <p className="bab-food-card__desc">
           {item.description || 'Artisan preparation crafted with farm-fresh ingredients.'}

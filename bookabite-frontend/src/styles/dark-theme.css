@@ -318,6 +318,22 @@
   color: #f3eee9;
 }
 
+[data-theme='dark'] .bab-home-section--alt {
+  background: #202326 !important;
+}
+
+[data-theme='dark'] .bab-home-section--alt .bab-section-eyebrow {
+  color: #f0a27f !important;
+}
+
+[data-theme='dark'] .bab-home-section--alt .bab-section-title {
+  color: #f3eee9 !important;
+}
+
+[data-theme='dark'] .bab-home-section--alt .bab-section-link {
+  color: #f0a27f !important;
+}
+
 .bab-cuisine-card__name {
   color: #fff !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);

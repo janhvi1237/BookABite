@@ -10,10 +10,12 @@ import {
   HiOutlineCalendar,
   HiOutlineUserGroup,
   HiArrowLeft,
+  HiArrowRight,
   HiOutlineSparkles,
 } from 'react-icons/hi';
 import FoodItemCard from '../../components/menu/FoodItemCard';
 import FoodItemModal from '../../components/menu/FoodItemModal';
+import RestaurantImage from '../../components/restaurant/RestaurantImage';
 import PageLoader from '../../components/common/PageLoader';
 import { ErrorState } from '../../components/common/ErrorState';
 import FoodMascot from '../../components/mascot/FoodMascot';
@@ -231,6 +233,13 @@ export default function RestaurantDetails() {
     );
   }
 
+  const galleryImages = [...new Set(
+    (restaurant.images || []).filter((image) => image && image !== restaurant.image)
+  )].slice(0, 2);
+  const featuredMenuItems = [...(menuData.items || [])]
+    .sort((a, b) => Number(b.rating || 0) - Number(a.rating || 0))
+    .slice(0, 2);
+
   return (
     <div className="bab-details-page">
       {/* =====================================================
@@ -248,7 +257,15 @@ export default function RestaurantDetails() {
 
           <div className="bab-details-gallery-grid">
             <div className="bab-gallery-main">
-              <img src={restaurant.image} alt={restaurant.name} className="bab-gallery-main-img" />
+              <RestaurantImage
+                src={restaurant.image}
+                alt={restaurant.name}
+                className="bab-gallery-main-img"
+                width={1400}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+              />
               <button
                 type="button"
                 className={`bab-details-fav-btn ${isFav ? 'bab-details-fav-btn--active' : ''}`}
@@ -259,16 +276,42 @@ export default function RestaurantDetails() {
               </button>
             </div>
 
-            <div className="bab-gallery-thumbnails">
-              {restaurant.images.slice(0, 3).map((imgUrl, i) => (
-                <img
-                  key={i}
-                  src={imgUrl}
-                  alt={`${restaurant.name} preview ${i + 1}`}
-                  className="bab-gallery-thumb"
-                />
-              ))}
-            </div>
+            <aside className="bab-gallery-aside">
+              {galleryImages.length > 0 && (
+                <div className="bab-gallery-thumbnails">
+                  {galleryImages.map((imgUrl, i) => (
+                    <RestaurantImage
+                      key={imgUrl}
+                      src={imgUrl}
+                      alt={`${restaurant.name} preview ${i + 1}`}
+                      className="bab-gallery-thumb"
+                      width={500}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  ))}
+                </div>
+              )}
+              <div className="bab-gallery-info">
+                <span className="bab-gallery-info__eyebrow">
+                  <HiOutlineSparkles size={14} /> A PLACE TO GATHER
+                </span>
+                <p className="bab-gallery-info__description">
+                  {restaurant.description || `${restaurant.cuisine} dining in ${restaurant.area}, Pune.`}
+                </p>
+                <div className="bab-gallery-info__details">
+                  <span><HiOutlineClock size={15} /> {formatTime(restaurant.openingTime)} – {formatTime(restaurant.closingTime)}</span>
+                  <span><HiOutlineLocationMarker size={15} /> {restaurant.area}, {restaurant.city}</span>
+                </div>
+                {restaurant.amenities?.length > 0 && (
+                  <div className="bab-gallery-info__amenities">
+                    {restaurant.amenities.slice(0, 2).map((amenity) => (
+                      <span key={amenity}>{amenity}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </aside>
           </div>
 
           {/* HEADER SUMMARY */}
@@ -368,6 +411,70 @@ export default function RestaurantDetails() {
                   </p>
                 </div>
               </div>
+
+              <section className="bab-visit-planner" aria-labelledby="bab-visit-planner-title">
+                <div className="bab-visit-planner__heading">
+                  <span className="bab-section-eyebrow">MAKE IT A GOOD ONE</span>
+                  <h4 id="bab-visit-planner-title">Plan your visit</h4>
+                </div>
+                <div className="bab-visit-planner__grid">
+                  <article className="bab-visit-planner__item">
+                    <span className="bab-visit-planner__icon" aria-hidden="true">
+                      <HiOutlineLocationMarker size={19} />
+                    </span>
+                    <div>
+                      <span className="bab-visit-planner__label">Find us</span>
+                      <p>{restaurant.address || `${restaurant.area}, ${restaurant.city}`}</p>
+                    </div>
+                  </article>
+                  <article className="bab-visit-planner__item">
+                    <span className="bab-visit-planner__icon" aria-hidden="true">
+                      <HiOutlineClock size={19} />
+                    </span>
+                    <div>
+                      <span className="bab-visit-planner__label">Opening hours</span>
+                      <p>{formatTime(restaurant.openingTime)} – {formatTime(restaurant.closingTime)}</p>
+                    </div>
+                  </article>
+                  <article className="bab-visit-planner__item">
+                    <span className="bab-visit-planner__icon" aria-hidden="true">
+                      <HiOutlineSparkles size={19} />
+                    </span>
+                    <div>
+                      <span className="bab-visit-planner__label">Dining style</span>
+                      <p>{restaurant.cuisine} · ₹{restaurant.priceForTwo} for two</p>
+                    </div>
+                  </article>
+                </div>
+              </section>
+
+              {featuredMenuItems.length > 0 && (
+                <section className="bab-about-menu" aria-labelledby="bab-about-menu-title">
+                  <div className="bab-about-menu__header">
+                    <div>
+                      <span className="bab-section-eyebrow">FROM THE KITCHEN</span>
+                      <h4 id="bab-about-menu-title">A taste of the menu</h4>
+                      <p>A few highly rated picks from this kitchen.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="bab-about-menu__link"
+                      onClick={() => setActiveTab('menu')}
+                    >
+                      Explore full menu <HiArrowRight size={15} />
+                    </button>
+                  </div>
+                  <div className="bab-about-menu__grid">
+                    {featuredMenuItems.map((item) => (
+                      <FoodItemCard
+                        key={item.item_id}
+                        item={item}
+                        onSelect={setSelectedFoodItem}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
             </div>
           )}
 
@@ -413,12 +520,14 @@ export default function RestaurantDetails() {
               <h3 className="bab-tab-heading">Restaurant Gallery</h3>
               <div className="bab-photos-grid">
                 {restaurant.images.map((imgUrl, i) => (
-                  <img
+                  <RestaurantImage
                     key={i}
                     src={imgUrl}
                     alt={`${restaurant.name} photo ${i + 1}`}
                     className="bab-photos-item"
+                    width={700}
                     loading="lazy"
+                    decoding="async"
                   />
                 ))}
               </div>
@@ -605,13 +714,18 @@ export default function RestaurantDetails() {
                 <p className="bab-slots-state bab-slots-state--warn">{availableTablesError}</p>
               ) : availableTables.length > 0 ? (
                 <div className="bab-customer-available-tables__list">
-                  {availableTables.map((table) => (
+                  {availableTables.slice(0, 9).map((table) => (
                     <article key={table.table_number} className="bab-customer-available-tables__item">
                       <strong>{table.table_number}</strong>
                       <span>{table.table_type || 'Restaurant table'}</span>
                       <span>{table.capacity} seats</span>
                     </article>
                   ))}
+                  {availableTables.length > 9 && (
+                    <p className="bab-customer-available-tables__more">
+                      +{availableTables.length - 9} more tables available
+                    </p>
+                  )}
                 </div>
               ) : (
                 <p>No tables are currently available for this party at the selected time.</p>

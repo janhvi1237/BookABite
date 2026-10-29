@@ -6,6 +6,7 @@ import { MenuSkeleton } from '../../components/common/RestaurantCardSkeleton';
 import { EmptyState } from '../../components/common/EmptyState';
 import { fetchGlobalMenu } from '../../api/menu';
 import { useMascot } from '../../context/MascotContext';
+import { getDistinctMenuItems } from '../../utils/menuPresentation';
 import './MenuPage.css';
 
 const CATEGORIES = ['All', 'Starters', 'Main Course', 'Desserts', 'Beverages'];
@@ -47,6 +48,8 @@ export default function MenuPage() {
     setSelectedCategory(cat);
     triggerReaction('thinking', `Showing delightful ${cat} options across Pune!`, 3000);
   };
+
+  const distinctItems = getDistinctMenuItems(items);
 
   return (
     <div className="bab-menu-page">
@@ -116,9 +119,9 @@ export default function MenuPage() {
       <div className="bab-container" style={{ marginTop: 36 }}>
         {loading ? (
           <MenuSkeleton />
-        ) : items.length > 0 ? (
+        ) : distinctItems.length > 0 ? (
           <div className="bab-global-menu-grid">
-            {items.map((item) => (
+            {distinctItems.map((item) => (
               <FoodItemCard
                 key={item.item_id}
                 item={item}

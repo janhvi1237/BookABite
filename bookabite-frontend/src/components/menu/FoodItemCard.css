@@ -46,8 +46,20 @@
   left: 10px;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
   z-index: 2;
+}
+
+.bab-food-card__highlight {
+  padding: 4px 8px;
+  border-radius: 9999px;
+  background: rgba(32, 23, 18, 0.82);
+  color: #fff8f0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .bab-food-diet-tag {
@@ -157,6 +169,13 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.bab-food-card__restaurant {
+  margin: 0 0 8px;
+  color: var(--bab-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 .bab-food-card__diet-info {
